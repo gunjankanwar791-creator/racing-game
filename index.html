@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midnight Racing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1118;color:#fff;font-family:Arial,sans-serif;display:grid;place-items:center;min-height:100vh}
+.wrap{width:min(960px,96vw);text-align:center}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}
+h1{margin:8px 0;color:#8cf0b0;letter-spacing:2px}.panel{background:#151f29;border:1px solid #334454;border-radius:14px;padding:12px}
+canvas{width:100%;max-width:900px;background:#263b34;border:3px solid #52645b;border-radius:12px;display:block;margin:auto}
+button{border:0;border-radius:9px;padding:12px 20px;background:#8cf0b0;color:#07130c;font-weight:bold;cursor:pointer;margin:5px}
+.hint{color:#b7c5d1;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>🏁 MIDNIGHT RACING</h1><div class="panel">SCORE: <b id="score">0</b> &nbsp; BEST: <b id="best">0</b></div></div>
+  <canvas id="game" width="900" height="520"></canvas>
+  <div><button id="start">START / RESTART</button><button id="pause">PAUSE</button></div>
+  <p class="hint">PC controls: ← → or A / D to steer · ↑ or W to accelerate · Avoid traffic!</p>
+  <p class="hint" id="status">Press START to begin your race.</p>
+</div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),statusEl=document.getElementById('status');
+let keys={},carX=450,traffic=[],score=0,best=Number(localStorage.getItem('mrBest')||0),running=false,paused=false,frame=0,speed=4;
+bestEl.textContent=best;
+function reset(){carX=450;traffic=[];score=0;frame=0;speed=4;running=true;paused=false;scoreEl.textContent=0;statusEl.textContent='Race on!';}
+document.getElementById('start').onclick=reset;
+document.getElementById('pause').onclick=()=>{if(running){paused=!paused;statusEl.textContent=paused?'Paused':'Race on!'}};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowleft','arrowright','arrowup',' '].includes(e.key.toLowerCase()))e.preventDefault();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function car(x,y,color){ctx.fillStyle=color;ctx.fillRect(x-22,y-38,44,76);ctx.fillStyle='#111';ctx.fillRect(x-17,y-25,34,22);ctx.fillRect(x-17,y+12,34,17);ctx.fillStyle='#d9f6ff';ctx.fillRect(x-15,y-22,30,13);ctx.fillStyle='#f8e58a';ctx.fillRect(x-18,y-36,10,5);ctx.fillRect(x+8,y-36,10,5);}
+function draw(){
+ ctx.clearRect(0,0,900,520);ctx.fillStyle='#244a36';ctx.fillRect(0,0,900,520);
+ ctx.fillStyle='#34383d';ctx.fillRect(180,0,540,520);
+ ctx.fillStyle='#f2f2f2';ctx.fillRect(190,0,7,520);ctx.fillRect(703,0,7,520);
+ for(let y=-40;y<560;y+=90){let yy=(y+(frame*speed)%90);ctx.fillStyle='#e8e8e8';ctx.fillRect(355,yy,8,45);ctx.fillRect(535,yy,8,45);}
+ traffic.forEach(t=>car(t.x,t.y,'#e05b55'));
+ car(carX,430,'#36a6ff');
+ ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(12,12,150,42);ctx.fillStyle='#fff';ctx.font='20px Arial';ctx.fillText('SPEED '+Math.round(speed*20),25,40);
+}
+function tick(){
+ requestAnimationFrame(tick);
+ if(running&&!paused){
+  frame++;speed=Math.min(9,4+score/600);
+  if(keys['arrowleft']||keys['a'])carX-=6;
+  if(keys['arrowright']||keys['d'])carX+=6;
+  if(keys['arrowup']||keys['w'])speed=Math.min(10,speed+.08);
+  carX=Math.max(220,Math.min(680,carX));
+  if(frame%55===0){let lanes=[270,450,630];traffic.push({x:lanes[Math.floor(Math.random()*3)],y:-50});}
+  traffic.forEach(t=>t.y+=speed+1);traffic=traffic.filter(t=>t.y<600);
+  for(const t of traffic){if(Math.abs(t.x-carX)<42&&Math.abs(t.y-430)<65){running=false;statusEl.textContent='Crash! Press START / RESTART to race again.';}}
+  if(running){score++;scoreEl.textContent=score;if(score>best){best=score;bestEl.textContent=best;localStorage.setItem('mrBest',best);}}
+ }
+ draw();
+}
+tick();
+</script>
+</body></html>
